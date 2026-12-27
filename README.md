@@ -81,6 +81,7 @@ The API will be available at:
 
 ## 6. API Endpoints
 
+
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/health` | Checks API health |
@@ -154,3 +155,33 @@ The following features are planned for subsequent development phases:
 The current implementation provides the foundational employee API, request tracking, structured logging, error handling, and automated tests.
 
 Database persistence, authentication, authorization, and policy-management capabilities remain future enhancements.
+
+## Week 2 – EVABOT Employee Profile & Policy API
+
+### Technology
+- Python and FastAPI
+- PostgreSQL 18
+- SQLAlchemy ORM
+- Pydantic
+- JWT authentication
+- Argon2 password hashing
+- Pytest
+- Postman
+
+### Features
+- Employee profile retrieval through GET /me/profile
+- Country-based policy retrieval with pagination
+- Holiday retrieval with country and location filters
+- Policy creation with idempotency keys
+- Automatic policy version increments
+- JWT-based authentication
+- Role-based authorization for policy creation
+- Request ID tracking and safe exception responses
+
+### Database setup
+
+Create the PostgreSQL database and execute:
+
+```bash
+psql -d evabot_db -f sql/schema.sql
+psql -d evabot_db -f sql/seed.sql
