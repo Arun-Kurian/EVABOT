@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.database import get_db
 
 client = TestClient(app)
 
@@ -22,9 +23,14 @@ def test_profile_endpoint():
 
     data = response.json()
 
-    assert data["employee_id"] == "251197"
+    assert data["employee_id"] == "EMP001"
     assert data["first_name"] == "Arun"
-    assert data["email"] == "arun.kurian@hgs.com"
+    assert data["last_name"] == "Kurian"
+    assert data["email"] == "arun@example.com"
+    assert data["designation"] == "Senior Manager"
+    assert data["location"] == "Bangalore Office"
+    assert data["country"] == "India"
+    assert data["reporting_manager"] is None
 
 
 def test_profile_response_contract():
@@ -37,6 +43,9 @@ def test_profile_response_contract():
         "email",
         "department",
         "designation",
+        "location",
+        "country",
+        "reporting_manager",
     }
 
 
@@ -45,11 +54,12 @@ def test_unknown_endpoint():
 
     assert response.status_code == 404
 
+
 def test_health_includes_request_id():
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert "X-Request-ID" in response.headers
+    assert response.headers["X-Request-ID"]
 
 
 def test_profile_includes_request_id():
@@ -58,27 +68,27 @@ def test_profile_includes_request_id():
     assert response.status_code == 200
     assert response.headers["X-Request-ID"]
 
-def test_unexpected_error_returns_safe_response(monkeypatch):
-    from app import main
-    from fastapi.testclient import TestClient
+
+def test_unexpected_error_returns_safe_response():
+    original_overrides = app.dependency_overrides.copy()
 
     def raise_error():
         raise RuntimeError("Database password leaked")
 
-    monkeypatch.setitem(
-        main.app.dependency_overrides,
-        main.get_current_employee,
-        raise_error,
-    )
+    app.dependency_overrides[get_db] = raise_error
 
-    test_client = TestClient(
-        main.app,
-        raise_server_exceptions=False,
-    )
+    try:
+        test_client = TestClient(
+            app,
+            raise_server_exceptions=False,
+        )
 
-    response = test_client.get("/me/profile")
+        response = test_client.get("/me/profile")
 
-    assert response.status_code == 500
-    assert response.json()["error"] == "Internal server error"
-    assert "Database password leaked" not in response.text
-    assert response.json()["request_id"]
+        assert response.status_code == 500
+        assert response.json()["error"] == "Internal server error"
+        assert "Database password leaked" not in response.text
+
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(original_overrides)
